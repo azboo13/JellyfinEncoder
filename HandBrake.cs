@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-namespace EncodeOptimizer;
+namespace JellyfinEncoder;
 
 public sealed record AudioPlan(string Text, int Kbps, bool Copy);
 

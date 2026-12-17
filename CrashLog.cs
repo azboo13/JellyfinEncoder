@@ -1,13 +1,13 @@
-namespace EncodeOptimizer;
+namespace JellyfinEncoder;
 
 /// <summary>
-/// If something goes wrong the program writes the full details to crash.log (in %APPDATA%\EncodeOptimizer),
+/// If something goes wrong the program writes the full details to crash.log (in %APPDATA%\JellyfinEncoder),
 /// so a problem can be diagnosed instead of the window simply disappearing.
 /// </summary>
 public static class CrashLog
 {
     public static string FilePath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "EncodeOptimizer", "crash.log");
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "JellyfinEncoder", "crash.log");
 
     public static void Write(string where, Exception ex)
     {

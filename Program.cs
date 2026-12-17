@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Runtime.InteropServices;
 
-namespace EncodeOptimizer;
+namespace JellyfinEncoder;
 
 internal static class Program
 {
@@ -24,11 +24,11 @@ internal static class Program
 
 internal static class Cli
 {
-    private const string Usage = @"Encode Optimizer - x265 and AV1 ffmpeg commands with a 1-10 quality score
+    private const string Usage = @"Jellyfin Encoder - x265 and AV1 ffmpeg commands with a 1-10 quality score
 
 Usage:
-  EncodeOptimizer                       open the GUI
-  EncodeOptimizer <files/folders...> [options]
+  JellyfinEncoder                       open the GUI
+  JellyfinEncoder <files/folders...> [options]
 
 Options:
   --size <GB>          target size per movie (default 1.6)

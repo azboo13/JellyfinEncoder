@@ -1,6 +1,6 @@
 using System.Windows;
 
-namespace EncodeOptimizer;
+namespace JellyfinEncoder;
 
 public sealed class App : Application
 {

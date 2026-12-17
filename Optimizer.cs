@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-namespace EncodeOptimizer;
+namespace JellyfinEncoder;
 
 /// <summary>
 /// For each codec finds three options at the user's size budget:

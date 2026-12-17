@@ -9,9 +9,9 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.Win32;
-using static EncodeOptimizer.Ui;
+using static JellyfinEncoder.Ui;
 
-namespace EncodeOptimizer;
+namespace JellyfinEncoder;
 
 /// <summary>
 /// The FFmpeg Command Runner tab. Behaves like the original runner: a command template with

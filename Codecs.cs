@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-namespace EncodeOptimizer;
+namespace JellyfinEncoder;
 
 public enum CodecKind { X265, Av1 }
 

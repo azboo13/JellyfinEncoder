@@ -10,9 +10,9 @@ using System.Windows.Media;
 using System.Windows.Markup;
 using Microsoft.Win32;
 using Path = System.IO.Path;
-using static EncodeOptimizer.Ui;
+using static JellyfinEncoder.Ui;
 
-namespace EncodeOptimizer;
+namespace JellyfinEncoder;
 
 /// <summary>
 /// Teams/Outlook-style layout: a left navigation rail (Analyzer / Converter / Settings), light cards on a soft grey canvas,

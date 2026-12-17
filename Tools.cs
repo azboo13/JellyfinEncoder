@@ -5,7 +5,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
-namespace EncodeOptimizer;
+namespace JellyfinEncoder;
 
 public sealed record ProcResult(int ExitCode, string StdOut, string StdErr, double Seconds);
 

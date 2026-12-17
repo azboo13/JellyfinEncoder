@@ -1,4 +1,4 @@
-namespace EncodeOptimizer;
+namespace JellyfinEncoder;
 
 /// <summary>
 /// Maps a raw metric (VMAF 0-100, or SSIM 0-1) to a 1-10 score.

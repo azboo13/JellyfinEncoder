@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace EncodeOptimizer;
+namespace JellyfinEncoder;
 
 /// <summary>Writes one plain-text file per video. Nothing else (no JSON, no extra files).</summary>
 public static class Report

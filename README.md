@@ -1,4 +1,4 @@
-# Encode Optimizer (C#)
+# Jellyfin Encoder (C#)
 
 Analyzes a video, test-encodes short samples with x265 and SVT-AV1 using ffmpeg, and writes **one text file** next to the video
 (`<movie>.encode-options.txt`) with four options per codec. **ffmpeg commands come first**; HandBrake commands are an optional extra.
@@ -28,18 +28,18 @@ Built with WPF (Windows only, no NuGet packages needed), purple accent. A left n
   full ffmpeg command, then Copy ffmpeg command or Copy HandBrake command), and a collapsible log.
 - **Settings:** toggles and number boxes for everything (codecs, size target, GiB, audio tracks, minimum score, downscaling, AV1 film grain, samples,
   quick mode, HandBrake commands in the text file). Settings are remembered in `settings.json` in your app-data folder
-  (`%APPDATA%\EncodeOptimizer` on Windows). Film grain is OFF unless you switch it on.
+  (`%APPDATA%\JellyfinEncoder` on Windows). Film grain is OFF unless you switch it on.
 
 `Assets\icon.ico` is the `.exe` icon; `Assets\icon.png` is embedded and used for the window and the navigation rail. Replace both to change the icon.
 
 ## Converter tab
 
-The second nav tab, **Converter**, is the former FFmpeg Command Runner app. It takes an input file, an output file and a command template (for example `-i {input} -c:v libx264 -crf 22 {output}`), then queues and runs ffmpeg with live progress and stats. Its settings (the ffmpeg path) are saved to `%AppData%\FFmpegCommandRunner\settings.json`, separate from the Encode Optimizer settings.
+The second nav tab, **Converter**, is the former FFmpeg Command Runner app. It takes an input file, an output file and a command template (for example `-i {input} -c:v libx264 -crf 22 {output}`), then queues and runs ffmpeg with live progress and stats. Its settings (the ffmpeg path) are saved to `%AppData%\FFmpegCommandRunner\settings.json`, separate from the Jellyfin Encoder settings.
 
 ## ffmpeg and ffprobe (bundled in the build)
 The program needs ffmpeg and ffprobe with libx265, libsvtav1 and (recommended) libvmaf. They are **not** stored in the source zip (about 190 MB), but the build
 gets them for you:
-- **`build.bat`** downloads the newest build once into `tools\` (if `tools\ffmpeg.exe` is missing), then copies `tools\` next to the published `EncodeOptimizer.exe`.
+- **`build.bat`** downloads the newest build once into `tools\` (if `tools\ffmpeg.exe` is missing), then copies `tools\` next to the published `JellyfinEncoder.exe`.
 - **`update-ffmpeg.bat`** (or `get-ffmpeg.ps1`) refreshes them any time. BtbN rebuilds its "latest" release daily and swaps the files, so a given
   file can be missing for a while (you may see "404 Not Found" for one line, which is harmless). The script asks GitHub which files exist right now and
   tries the **newest release line (9.0 at the time of writing)**, then older lines, then the development build, checks each download against BtbN's SHA-256
@@ -59,11 +59,11 @@ or check by hand with `ffmpeg -encoders` (look for `libx265` and `libsvtav1`) an
 
 ## If the program ever crashes or shows "Something went wrong"
 Errors in buttons and screen updates are caught and shown in the log instead of closing the window, and anything that still escapes is written to
-`crash.log` in `%APPDATA%\EncodeOptimizer` (paste its last entry when reporting a problem).
+`crash.log` in `%APPDATA%\JellyfinEncoder` (paste its last entry when reporting a problem).
 
 ## Build and run
 Needs the .NET 8 SDK. **Easiest on Windows: double-click `build.bat`** (the window always waits for a key so you can read the result; the full output is saved in `build-log.txt`, and any errors are listed at the end) (needs internet the first time: it downloads the .NET runtime pack and ffmpeg). It builds a
-single-file, self-contained `EncodeOptimizer.exe` into `publish\win-x64\` with the `tools` folder next to it. It also works from a command prompt.
+single-file, self-contained `JellyfinEncoder.exe` into `publish\win-x64\` with the `tools` folder next to it. It also works from a command prompt.
 
 Or with the dotnet commands:
 

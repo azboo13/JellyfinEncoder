@@ -23,7 +23,7 @@ $ProgressPreference = "SilentlyContinue"          # the progress bar makes big d
 
 $base    = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest"
 $apiUrl  = "https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/tags/latest"
-$headers = @{ "User-Agent" = "EncodeOptimizer" }
+$headers = @{ "User-Agent" = "JellyfinEncoder" }
 $root    = Split-Path -Parent $MyInvocation.MyCommand.Path
 $tools   = Join-Path $root "tools"
 $work    = Join-Path ([IO.Path]::GetTempPath()) ("ffmpeg-dl-" + [Guid]::NewGuid().ToString("N"))
@@ -142,7 +142,7 @@ try {
     }
 
     $lines = @(
-        "FFmpeg build used by Encode Optimizer",
+        "FFmpeg build used by Jellyfin Encoder",
         "Version:    $versionLine",
         "Line:       $usedLabel",
         "Downloaded: " + (Get-Date -Format "yyyy-MM-dd"),

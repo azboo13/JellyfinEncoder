@@ -8,9 +8,9 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Path = System.IO.Path;
 
-namespace EncodeOptimizer;
+namespace JellyfinEncoder;
 
-/// <summary>Palette and small WPF helpers shared by the Encode Optimizer and FFmpeg Runner screens.</summary>
+/// <summary>Palette and small WPF helpers shared by the Jellyfin Encoder and FFmpeg Runner screens.</summary>
 internal static class Ui
 {
     // One live brush per key. They are never frozen, so a theme change recolours every control that uses them.

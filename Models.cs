@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace EncodeOptimizer;
+namespace JellyfinEncoder;
 
 public sealed record AudioInfo(string Codec, int Channels, string Lang, int? BitrateKbps);
 

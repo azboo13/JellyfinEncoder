@@ -7,7 +7,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>JellyfinEncoder</AssemblyName>
-    <RootNamespace>EncodeOptimizer</RootNamespace>
+    <RootNamespace>JellyfinEncoder</RootNamespace>
     <!-- Icon shown for the .exe in Explorer, the taskbar and Alt+Tab (Windows) -->
     <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
   </PropertyGroup>

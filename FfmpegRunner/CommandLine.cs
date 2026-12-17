@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace EncodeOptimizer;
+namespace JellyfinEncoder;
 
 /// <summary>
 /// Turns a user-entered FFmpeg command into an argument list. Uses the Windows command-line rules

@@ -1,12 +1,12 @@
 using System.Text.Json;
 
-namespace EncodeOptimizer;
+namespace JellyfinEncoder;
 
 /// <summary>Remembers the Settings page between runs (a small settings.json in the user's app-data folder).</summary>
 public static class SettingsStore
 {
     private static string FilePath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "EncodeOptimizer", "settings.json");
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "JellyfinEncoder", "settings.json");
 
     public static Settings Load()
     {
