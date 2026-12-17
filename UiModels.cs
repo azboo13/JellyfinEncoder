@@ -68,7 +68,7 @@ internal static class Ui
             var color = (Color)ColorConverter.ConvertFromString(dark ? darkHex : light);
             var brush = Brush(key);
             brush.Color = color;
-            if (Application.Current != null) Application.Current.Resources[key] = brush;
+            if (Application.Current != null) Application.Current.Resources[key] = new SolidColorBrush(color);
         }
     }
 

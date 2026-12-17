@@ -111,8 +111,8 @@ public sealed class MainWindow : Window
         ApplySettings(SettingsStore.Load());
 
         AllowDrop = true;
-        DragOver += OnDragOver;
-        Drop += OnDrop;
+        PreviewDragOver += OnDragOver;
+        PreviewDrop += OnDrop;
         Closing += (_, _) =>
         {
             Guard(() => SettingsStore.Save(ReadSettings()), "Save settings");
