@@ -237,6 +237,8 @@ public sealed class RunnerView : ScrollViewer
         return Task.CompletedTask;
     }
 
+    public void SetCommand(string command) => _commandBox.Text = command;
+
     public void SetInputFile(string path)
     {
         _inputBox.Text = path;

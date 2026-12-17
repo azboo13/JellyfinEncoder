@@ -60,7 +60,7 @@ public sealed class MainWindow : Window
     // ---- pages / navigation
     private Grid _analyzePage = null!;
     private UIElement _settingsPage = null!;
-    private ListBox _nav = null!;
+    private readonly List<Button> _navButtons = new();
     private RunnerView _runner = null!;
 
     // ---- analyze page
@@ -110,6 +110,7 @@ public sealed class MainWindow : Window
         BuildUi();
         ApplySettings(SettingsStore.Load());
 
+        SourceInitialized += (_, _) => ApplyTitleBar();
         AllowDrop = true;
         PreviewDragOver += OnDragOver;
         PreviewDrop += OnDrop;
@@ -230,27 +231,51 @@ public sealed class MainWindow : Window
 
     private void SetStatus(string text) => _statusText.Text = text;
 
+    private void ApplyThemeMode(int mode)
+    {
+        Ui.ApplyMode(mode);
+        ApplyTitleBar();
+    }
+
+    [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
+
+    /// <summary>Makes the Windows title bar follow the app theme (DWMWA_USE_IMMERSIVE_DARK_MODE).</summary>
+    private void ApplyTitleBar()
+    {
+        var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+        if (hwnd == IntPtr.Zero) return;
+        int dark = Ui.IsDark ? 1 : 0;
+        try { DwmSetWindowAttribute(hwnd, 20, ref dark, sizeof(int)); } catch { }
+    }
+
     // =====================================================================================================
     // layout
     // =====================================================================================================
     private void BuildUi()
     {
-        var root = MakeGrid("100,*");
+        var root = MakeGrid("190,*");
 
         // ---- left navigation rail
-        var rail = new StackPanel { Margin = new Thickness(8, 18, 8, 18) };
+        var rail = MakeGrid("*", "Auto,*,Auto");
+        rail.Margin = new Thickness(10, 18, 10, 18);
+        var top = new StackPanel();
         var logo = LoadEmbeddedPng();
         if (logo != null)
-            rail.Children.Add(new Image { Source = logo, Width = 46, Height = 46, Margin = new Thickness(0, 0, 0, 16), HorizontalAlignment = HorizontalAlignment.Center });
-        _nav = new ListBox
-        {
-            Background = Brushes.Transparent,
-            BorderThickness = new Thickness(0),
-            ItemsSource = new[] { "Analyzer", "Converter", "Settings" },
-            SelectedIndex = 0,
-            FontSize = 13
-        };
-        rail.Children.Add(_nav);
+            top.Children.Add(new Image { Source = logo, Width = 60, Height = 60, Margin = new Thickness(0, 0, 0, 18), HorizontalAlignment = HorizontalAlignment.Center });
+        var middle = new StackPanel();
+        var analyzeBtn = NavButton("\uE721", "Analyzer", () => ShowPage(0));
+        var converterBtn = NavButton("\uE714", "Converter", () => ShowPage(1));
+        var settingsBtn = NavButton("\uE713", "Settings", () => ShowPage(2));
+        _navButtons.AddRange(new[] { analyzeBtn, converterBtn, settingsBtn });
+        middle.Children.Add(analyzeBtn);
+        middle.Children.Add(converterBtn);
+        Grid.SetRow(top, 0);
+        Grid.SetRow(middle, 1);
+        Grid.SetRow(settingsBtn, 2);
+        rail.Children.Add(top);
+        rail.Children.Add(middle);
+        rail.Children.Add(settingsBtn);
         var railBorder = new Border { Background = RailBg, Child = rail };
         Grid.SetColumn(railBorder, 0);
         root.Children.Add(railBorder);
@@ -270,12 +295,35 @@ public sealed class MainWindow : Window
         root.LayoutTransform = _scale;
         Content = root;
 
-        _nav.SelectionChanged += (_, _) =>
+        ShowPage(0);
+    }
+
+    private void ShowPage(int page)
+    {
+        for (int i = 0; i < _navButtons.Count; i++)
+            _navButtons[i].Background = i == page ? AccentSoft : Brushes.Transparent;
+        _analyzePage.Visibility = Vis(page == 0);
+        _runner.Visibility = Vis(page == 1);
+        _settingsPage.Visibility = Vis(page == 2);
+    }
+
+    private static Button NavButton(string glyph, string text, Action onClick)
+    {
+        var b = new Button
         {
-            _analyzePage.Visibility = Vis(_nav.SelectedIndex == 0);
-            _runner.Visibility = Vis(_nav.SelectedIndex == 1);
-            _settingsPage.Visibility = Vis(_nav.SelectedIndex == 2);
+            Content = HStack(14,
+                new TextBlock { Text = glyph, FontFamily = new FontFamily("Segoe MDL2 Assets"), FontSize = 20, VerticalAlignment = VerticalAlignment.Center },
+                new TextBlock { Text = text, FontSize = 16, VerticalAlignment = VerticalAlignment.Center }),
+            HorizontalContentAlignment = HorizontalAlignment.Left,
+            Padding = new Thickness(16, 12, 16, 12),
+            Margin = new Thickness(0, 4, 0, 4),
+            BorderThickness = new Thickness(0),
+            Background = Brushes.Transparent,
+            Foreground = TextMain,
+            Cursor = System.Windows.Input.Cursors.Hand
         };
+        b.Click += (_, _) => onClick();
+        return b;
     }
 
     // ----------------------------------------------------------------------------------------- Analyze
@@ -472,7 +520,7 @@ public sealed class MainWindow : Window
             ItemsSource = new[] { "Follow Windows", "Light", "Dark" },
             Width = 190
         };
-        _cmbTheme.SelectionChanged += (_, _) => Guard(() => Ui.ApplyMode(Math.Max(0, _cmbTheme.SelectedIndex)), "Theme");
+        _cmbTheme.SelectionChanged += (_, _) => Guard(() => ApplyThemeMode(Math.Max(0, _cmbTheme.SelectedIndex)), "Theme");
         _cmbScale = new ComboBox
         {
             ItemsSource = ScaleChoices.Select(p => p + "%").ToArray(),
@@ -555,7 +603,7 @@ public sealed class MainWindow : Window
         _tQuick.IsChecked = s.Quick;
         _tHandBrake.IsChecked = s.IncludeHandBrake;
         _cmbTheme.SelectedIndex = Math.Clamp(s.ThemeMode, 0, 2);
-        Ui.ApplyMode(s.ThemeMode);
+        ApplyThemeMode(s.ThemeMode);
         int si = Array.IndexOf(ScaleChoices, s.UiScale);
         _cmbScale.SelectedIndex = si >= 0 ? si : 2;
         SetUiScale(s.UiScale);
@@ -604,7 +652,7 @@ public sealed class MainWindow : Window
     {
         if (e.Data.GetData(DataFormats.FileDrop) is not string[] items) return;
         foreach (var item in items) AddPath(item);
-        _nav.SelectedIndex = 0;
+        ShowPage(0);
         e.Handled = true;
     }, "Drop files");
 
@@ -665,7 +713,7 @@ public sealed class MainWindow : Window
     {
         if (_queue.Count == 0) { SetStatus("Add a video first (drop it here or use Add files...)."); return; }
         var s = ReadSettings();
-        if (!s.UseX265 && !s.UseAv1) { SetStatus("Turn on at least one codec in Settings."); _nav.SelectedIndex = 2; return; }
+        if (!s.UseX265 && !s.UseAv1) { SetStatus("Turn on at least one codec in Settings."); ShowPage(2); return; }
         SettingsStore.Save(s);
 
         foreach (var q in _queue) q.Reset();
@@ -798,13 +846,14 @@ public sealed class MainWindow : Window
     {
         if (_results.SelectedItem is not ResultRow row) { SetStatus("Select a result first."); return; }
         _runner.SetInputFile(row.FullPath);
-        _nav.SelectedIndex = 1;
+        _runner.SetCommand(row.Option.FfmpegCommand);
+        ShowPage(1);
     }
 
     private void OnUserPreferenceChanged(object? sender, UserPreferenceChangedEventArgs e)
     {
         if (e.Category != UserPreferenceCategory.General) return;
-        Dispatcher.Invoke(() => { if (_cmbTheme.SelectedIndex == 0) Ui.ApplyMode(0); });
+        Dispatcher.Invoke(() => { if (_cmbTheme.SelectedIndex == 0) ApplyThemeMode(0); });
     }
 
     private void CopyOption(Func<EncodeOption, string> pick)

@@ -88,12 +88,28 @@ internal static class Ui
             Style("TextBox", ("Background", "InputBg"), ("Foreground", "TextMain"), ("BorderBrush", "Stroke")),
             Style("ComboBox", ("Background", "InputBg"), ("Foreground", "TextMain"), ("BorderBrush", "Stroke")),
             Style("ComboBoxItem", ("Background", "CardBg"), ("Foreground", "TextMain")),
-            Style("ListBox", ("Foreground", "TextMain")),
+            Style("Button", ("Background", "CardBg"), ("Foreground", "TextMain"), ("BorderBrush", "Stroke")),
+            Style("ListBox", ("Background", "CardBg"), ("Foreground", "TextMain"), ("BorderBrush", "Stroke")),
             Style("ListBoxItem", ("Foreground", "TextMain")),
             Style("CheckBox", ("Foreground", "TextMain")),
             Style("Expander", ("Foreground", "TextMain")),
         };
         var res = Application.Current.Resources;
+        // Default control templates (ComboBox drop-downs, scrollbars, borders) read these system keys.
+        var system = new (object Key, SolidColorBrush Brush)[]
+        {
+            (SystemColors.WindowBrushKey, CardBg), (SystemColors.ControlBrushKey, CardBg),
+            (SystemColors.MenuBrushKey, CardBg), (SystemColors.WindowTextBrushKey, TextMain),
+            (SystemColors.ControlTextBrushKey, TextMain), (SystemColors.MenuTextBrushKey, TextMain),
+            (SystemColors.HighlightBrushKey, AccentSoft), (SystemColors.HighlightTextBrushKey, TextMain),
+            (SystemColors.ControlLightBrushKey, Stroke), (SystemColors.ControlLightLightBrushKey, Stroke),
+            (SystemColors.ControlDarkBrushKey, Stroke), (SystemColors.ControlDarkDarkBrushKey, Stroke),
+            (SystemColors.ActiveBorderBrushKey, Stroke), (SystemColors.InactiveBorderBrushKey, Stroke),
+            (SystemColors.GrayTextBrushKey, TextDim), (SystemColors.ScrollBarBrushKey, PageBg),
+            (SystemColors.InactiveSelectionHighlightBrushKey, Stroke),
+            (SystemColors.InactiveSelectionHighlightTextBrushKey, TextMain),
+        };
+        foreach (var (key, brush) in system) res[key] = brush;
         foreach (var xaml in defs)
         {
             var style = (Style)XamlReader.Parse(xaml);
