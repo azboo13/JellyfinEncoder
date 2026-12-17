@@ -88,6 +88,10 @@ public sealed class MainWindow : Window
     private TextBox _numSize = null!, _numMinScore = null!, _numAudio = null!, _numGrain = null!, _numSamples = null!;
     private ComboBox _cmbWidth = null!;
     private ComboBox _cmbTexture = null!;
+    private ComboBox _cmbScale = null!;
+    private Grid _scaleRoot = null!;
+    private readonly ScaleTransform _scale = new(1, 1);
+    private static readonly int[] ScaleChoices = { 80, 90, 100, 110, 125, 150 };
 
     public MainWindow()
     {
@@ -97,6 +101,8 @@ public sealed class MainWindow : Window
         MinWidth = 920;
         MinHeight = 620;
         Background = PageBg;
+        FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI");
+        TextOptions.SetTextFormattingMode(this, TextFormattingMode.Display);
         var icon = LoadEmbeddedPng();
         if (icon != null) Icon = icon;
 
@@ -260,6 +266,8 @@ public sealed class MainWindow : Window
         host.Children.Add(_settingsPage);
         Grid.SetColumn(host, 1);
         root.Children.Add(host);
+        _scaleRoot = root;
+        root.LayoutTransform = _scale;
         Content = root;
 
         _nav.SelectionChanged += (_, _) =>
@@ -465,6 +473,12 @@ public sealed class MainWindow : Window
             Width = 190
         };
         _cmbTheme.SelectionChanged += (_, _) => Guard(() => Ui.ApplyMode(Math.Max(0, _cmbTheme.SelectedIndex)), "Theme");
+        _cmbScale = new ComboBox
+        {
+            ItemsSource = ScaleChoices.Select(p => p + "%").ToArray(),
+            Width = 190
+        };
+        _cmbScale.SelectionChanged += (_, _) => Guard(() => SetUiScale(ScaleChoices[Math.Clamp(_cmbScale.SelectedIndex, 0, ScaleChoices.Length - 1)]), "UI scale");
         SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
         Closed += (_, _) => SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
 
@@ -499,7 +513,8 @@ public sealed class MainWindow : Window
                 SettingRow("Samples per video", "More samples are more accurate and slower.", _numSamples),
                 SettingRow("Quick mode", "Faster presets and fewer samples. Rougher answers.", _tQuick)),
             Section("Appearance",
-                SettingRow("Theme", "Follow Windows switches with your system light or dark mode, or pick one here.", _cmbTheme)),
+                SettingRow("Theme", "Follow Windows switches with your system light or dark mode, or pick one here.", _cmbTheme),
+                SettingRow("Interface size", "Scales all text and controls. The window can still be resized.", _cmbScale)),
             Section("Output",
                 SettingRow("Also list HandBrake commands", "In the .encode-options.txt file. ffmpeg commands are always included.", _tHandBrake)),
             reset);
@@ -541,6 +556,9 @@ public sealed class MainWindow : Window
         _tHandBrake.IsChecked = s.IncludeHandBrake;
         _cmbTheme.SelectedIndex = Math.Clamp(s.ThemeMode, 0, 2);
         Ui.ApplyMode(s.ThemeMode);
+        int si = Array.IndexOf(ScaleChoices, s.UiScale);
+        _cmbScale.SelectedIndex = si >= 0 ? si : 2;
+        SetUiScale(s.UiScale);
         UpdateSettingsEnabled();
     }
 
@@ -563,8 +581,14 @@ public sealed class MainWindow : Window
             Samples = (int)Dec(_numSamples, 1m, 10m, 3m),
             Quick = _tQuick.IsChecked == true,
             IncludeHandBrake = _tHandBrake.IsChecked == true,
-            ThemeMode = Math.Max(0, _cmbTheme.SelectedIndex)
+            ThemeMode = Math.Max(0, _cmbTheme.SelectedIndex),
+            UiScale = ScaleChoices[Math.Clamp(_cmbScale.SelectedIndex, 0, ScaleChoices.Length - 1)]
         };
+    }
+
+    private void SetUiScale(int percent)
+    {
+        _scale.ScaleX = _scale.ScaleY = percent / 100.0;
     }
 
     // =====================================================================================================

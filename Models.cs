@@ -31,6 +31,7 @@ public sealed class Settings
     public int Av1Texture { get; set; }           // AV1 texture/grain retention: 0 = off (default), 1 = moderate, 2 = strong (grainy film)
     public bool FilmGrainDenoise { get; set; }    // SVT film-grain-denoise (only used when FilmGrain > 0)
     public int ThemeMode { get; set; } = 0;      // 0 = follow Windows, 1 = light, 2 = dark
+    public int UiScale { get; set; } = 100;      // percent: 80-150, scales the whole window
 }
 
 public sealed class EncodeOption
