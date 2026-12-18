@@ -100,7 +100,7 @@ public sealed class MainWindow : Window
         Height = 840;
         MinWidth = 920;
         MinHeight = 620;
-        Background = PageBg;
+        SetResourceReference(BackgroundProperty, "PageBg");
         FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI");
         TextOptions.SetTextFormattingMode(this, TextFormattingMode.Display);
         var icon = LoadEmbeddedPng();
@@ -126,36 +126,51 @@ public sealed class MainWindow : Window
     // small UI helpers
     // =====================================================================================================
     private static TextBlock T(string text, double size = 14, FontWeight? weight = null,
-                               Brush? brush = null, bool wrap = false) => new()
+                               string colorKey = "TextMain", bool wrap = false)
     {
-        Text = text,
-        FontSize = size,
-        FontWeight = weight ?? FontWeights.Normal,
-        Foreground = brush ?? TextMain,
-        TextWrapping = wrap ? TextWrapping.Wrap : TextWrapping.NoWrap,
-        VerticalAlignment = VerticalAlignment.Center
-    };
+        var t = new TextBlock
+        {
+            Text = text,
+            FontSize = size,
+            FontWeight = weight ?? FontWeights.Normal,
+            TextWrapping = wrap ? TextWrapping.Wrap : TextWrapping.NoWrap,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        t.SetResourceReference(TextBlock.ForegroundProperty, colorKey);
+        return t;
+    }
 
-    private static Border Card(UIElement child, double pad = 18) => new()
+    private static Border Card(UIElement child, double pad = 18)
     {
-        Background = CardBg,
-        BorderBrush = Stroke,
-        BorderThickness = new Thickness(1),
-        CornerRadius = new CornerRadius(8),
-        Padding = new Thickness(pad),
-        Child = child
-    };
+        var card = new Border
+        {
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(8),
+            Padding = new Thickness(pad),
+            Child = child
+        };
+        // Bound by key so the card follows theme changes even after its brush is replaced.
+        card.SetResourceReference(Border.BackgroundProperty, "CardBg");
+        card.SetResourceReference(Border.BorderBrushProperty, "Stroke");
+        return card;
+    }
 
-    private static Button MakeButton(string text, bool accent = false, double minWidth = 0) => new()
+    private static Button MakeButton(string text, bool accent = false, double minWidth = 0)
     {
-        Content = text,
-        MinWidth = minWidth,
-        Padding = new Thickness(14, 6, 14, 6),
-        Margin = new Thickness(0, 0, 0, 0),
-        Background = accent ? Accent : CardBg,
-        Foreground = accent ? Brushes.White : TextMain,
-        BorderBrush = accent ? Accent : Stroke,
-    };
+        var b = new Button
+        {
+            Content = text,
+            MinWidth = minWidth,
+            Padding = new Thickness(14, 6, 14, 6),
+            Margin = new Thickness(0, 0, 0, 0),
+        };
+        // Bound by key so buttons repaint when the theme changes.
+        b.SetResourceReference(Control.BackgroundProperty, accent ? "Accent" : "CardBg");
+        b.SetResourceReference(Control.BorderBrushProperty, accent ? "Accent" : "Stroke");
+        if (accent) b.Foreground = Brushes.White;
+        else b.SetResourceReference(Control.ForegroundProperty, "TextMain");
+        return b;
+    }
 
     private static Grid SettingRow(string title, string? hint, FrameworkElement control)
     {
@@ -165,7 +180,7 @@ public sealed class MainWindow : Window
         left.Children.Add(T(title));
         if (hint != null)
         {
-            var h = T(hint, 12, FontWeights.Normal, TextDim, true);
+            var h = T(hint, 12, FontWeights.Normal, "TextDim", true);
             h.Margin = new Thickness(0, 2, 0, 0);
             left.Children.Add(h);
         }
@@ -276,7 +291,8 @@ public sealed class MainWindow : Window
         rail.Children.Add(top);
         rail.Children.Add(middle);
         rail.Children.Add(settingsBtn);
-        var railBorder = new Border { Background = RailBg, Child = rail };
+        var railBorder = new Border { Child = rail };
+        railBorder.SetResourceReference(Border.BackgroundProperty, "RailBg");
         Grid.SetColumn(railBorder, 0);
         root.Children.Add(railBorder);
 
@@ -301,7 +317,10 @@ public sealed class MainWindow : Window
     private void ShowPage(int page)
     {
         for (int i = 0; i < _navButtons.Count; i++)
-            _navButtons[i].Background = i == page ? AccentSoft : Brushes.Transparent;
+        {
+            if (i == page) _navButtons[i].SetResourceReference(Control.BackgroundProperty, "AccentSoft");
+            else _navButtons[i].Background = Brushes.Transparent;
+        }
         _analyzePage.Visibility = Vis(page == 0);
         _runner.Visibility = Vis(page == 1);
         _settingsPage.Visibility = Vis(page == 2);
@@ -319,9 +338,9 @@ public sealed class MainWindow : Window
             Margin = new Thickness(0, 4, 0, 4),
             BorderThickness = new Thickness(0),
             Background = Brushes.Transparent,
-            Foreground = TextMain,
             Cursor = System.Windows.Input.Cursors.Hand
         };
+        b.SetResourceReference(Control.ForegroundProperty, "TextMain");
         b.Click += (_, _) => onClick();
         return b;
     }
@@ -331,7 +350,7 @@ public sealed class MainWindow : Window
     {
         var page = VStack(16,
             T("Analyze", 26, FontWeights.SemiBold),
-            T("Drop videos here to find the best x265 and AV1 settings for each one.", 13, FontWeights.Normal, TextDim),
+            T("Drop videos here to find the best x265 and AV1 settings for each one.", 13, FontWeights.Normal, "TextDim"),
             BuildDropZone(),
             BuildQueueCard(),
             BuildRunCard(),
@@ -339,6 +358,7 @@ public sealed class MainWindow : Window
             BuildLogCard());
         page.Margin = new Thickness(28, 24, 28, 24);
         var scroll = new ScrollViewer { Content = page, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        scroll.SetResourceReference(Control.BackgroundProperty, "PageBg");
         var holder = new Grid();
         holder.Children.Add(scroll);
         return holder;
@@ -348,7 +368,7 @@ public sealed class MainWindow : Window
     {
         var title = T("Drop video files or folders here", 18, FontWeights.SemiBold);
         title.HorizontalAlignment = HorizontalAlignment.Center;
-        var sub = T("MKV, MP4, AVI, MOV, TS and more. Folders are searched for videos.", 12, FontWeights.Normal, TextDim);
+        var sub = T("MKV, MP4, AVI, MOV, TS and more. Folders are searched for videos.", 12, FontWeights.Normal, "TextDim");
         sub.HorizontalAlignment = HorizontalAlignment.Center;
 
         var addFiles = MakeButton("Add files...", true, 100);
@@ -362,7 +382,7 @@ public sealed class MainWindow : Window
         sp.HorizontalAlignment = HorizontalAlignment.Center;
 
         var card = Card(sp, 30);
-        card.BorderBrush = AccentSoft;
+        card.SetResourceReference(Border.BorderBrushProperty, "AccentSoft");
         card.BorderThickness = new Thickness(2);
         return card;
     }
@@ -371,7 +391,7 @@ public sealed class MainWindow : Window
     {
         var head = MakeGrid("*,Auto,Auto");
         head.Children.Add(T("Queue", 16, FontWeights.SemiBold));
-        _queueCount = T("0 videos", 12, FontWeights.Normal, TextDim);
+        _queueCount = T("0 videos", 12, FontWeights.Normal, "TextDim");
         _queueCount.Margin = new Thickness(0, 0, 12, 0);
         Grid.SetColumn(_queueCount, 1);
         head.Children.Add(_queueCount);
@@ -399,7 +419,7 @@ public sealed class MainWindow : Window
     private UIElement BuildRunCard()
     {
         _overallBar = new ProgressBar { Minimum = 0, Maximum = 1000, Height = 8 };
-        _statusText = T("Ready. Add a video to begin.", 13, FontWeights.Normal, TextDim);
+        _statusText = T("Ready. Add a video to begin.", 13, FontWeights.Normal, "TextDim");
 
         _btnAnalyze = MakeButton("Analyze", true, 110);
         _btnAnalyze.Click += (_, _) => Guard(StartAnalysis, "Analyze");
@@ -466,7 +486,7 @@ public sealed class MainWindow : Window
         string[] heads = { "Option", "Score", "Size with audio", "Size without audio", "Speed / time", "Resolution" };
         for (int i = 0; i < heads.Length; i++)
         {
-            var t = T(heads[i], 11, FontWeights.SemiBold, TextDim);
+            var t = T(heads[i], 11, FontWeights.SemiBold, "TextDim");
             Grid.SetColumn(t, i);
             g.Children.Add(t);
         }
@@ -539,7 +559,7 @@ public sealed class MainWindow : Window
 
         var page = VStack(16,
             T("Settings", 26, FontWeights.SemiBold),
-            T("Changes are used the next time you press Analyze and are remembered between runs.", 13, FontWeights.Normal, TextDim),
+            T("Changes are used the next time you press Analyze and are remembered between runs.", 13, FontWeights.Normal, "TextDim"),
             Section("Codecs",
                 SettingRow("x265 (HEVC)", "Test and write ffmpeg commands for x265.", _tX265),
                 SettingRow("AV1 (SVT-AV1)", "Test and write ffmpeg commands for AV1.", _tAv1)),

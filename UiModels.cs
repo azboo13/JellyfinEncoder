@@ -13,10 +13,25 @@ namespace JellyfinEncoder;
 /// <summary>Palette and small WPF helpers shared by the Jellyfin Encoder and FFmpeg Runner screens.</summary>
 internal static class Ui
 {
-    // One live brush per key. They are never frozen, so a theme change recolours every control that uses them.
-    public static readonly SolidColorBrush PageBg = new(), RailBg = new(), CardBg = new(), InputBg = new(),
-        Stroke = new(), TextMain = new(), TextDim = new(), Accent = new(), AccentSoft = new(),
-        Good = new(), Bad = new(), Waiting = new();
+    // Current palette brushes, read from the application resources. Code that needs to follow a theme change
+    // should bind by key with SetResourceReference instead of storing these.
+    public static Brush PageBg => R("PageBg");
+    public static Brush RailBg => R("RailBg");
+    public static Brush CardBg => R("CardBg");
+    public static Brush InputBg => R("InputBg");
+    public static Brush Stroke => R("Stroke");
+    public static Brush TextMain => R("TextMain");
+    public static Brush TextDim => R("TextDim");
+    public static Brush Accent => R("Accent");
+    public static Brush AccentSoft => R("AccentSoft");
+    public static Brush Good => R("Good");
+    public static Brush Bad => R("Bad");
+    public static Brush Waiting => R("Waiting");
+
+    private static Brush R(string key) => (Brush?)Application.Current?.Resources[key] ?? Brushes.Magenta;
+
+    /// <summary>Raised after every theme change so objects that cache a colour can refresh it.</summary>
+    public static event Action? Changed;
 
     private static readonly (string Key, string Light, string Dark)[] Palette =
     {
@@ -54,28 +69,23 @@ internal static class Ui
         ApplyTheme(mode == 2 || (mode == 0 && WindowsPrefersDark()));
     }
 
-    static Ui()
-    {
-        ApplyTheme(false);
-    }
-
-    /// <summary>Rebuilds the palette for the chosen theme and publishes it as app resources (for DynamicResource in XAML).</summary>
+    /// <summary>Publishes a fresh set of palette brushes for the chosen theme. DynamicResource bindings update automatically.</summary>
     public static void ApplyTheme(bool dark)
     {
         IsDark = dark;
+        var res = Application.Current?.Resources;
+        if (res == null) return;
         foreach (var (key, light, darkHex) in Palette)
-        {
-            var color = (Color)ColorConverter.ConvertFromString(dark ? darkHex : light);
-            var brush = Brush(key);
-            brush.Color = color;
-            if (Application.Current != null) Application.Current.Resources[key] = new SolidColorBrush(color);
-        }
+            res[key] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(dark ? darkHex : light));
+        PublishSystemKeys();
+        Changed?.Invoke();
     }
 
     /// <summary>Implicit styles so inputs, lists and checkboxes follow the theme instead of system colours.</summary>
     /// <summary>Implicit styles bound to the palette by resource key, so they follow theme changes.</summary>
     public static void InstallStyles()
     {
+        ApplyTheme(IsDark);
         const string ns = "xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'";
         string Dyn(string key) => "{DynamicResource " + key + "}";
         string Style(string type, params (string Prop, string Key)[] setters)
@@ -83,20 +93,89 @@ internal static class Ui
             var body = string.Concat(setters.Select(s => $"<Setter Property='{s.Prop}' Value='{Dyn(s.Key)}'/>"));
             return $"<Style xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' {ns} TargetType='{{x:Type {type}}}'>{body}</Style>";
         }
+        // Explicit templates: the default Windows templates ignore these keys for buttons and drop-downs.
+        const string ButtonStyle = """
+<Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TargetType="{x:Type Button}">
+  <Setter Property="Background" Value="{DynamicResource CardBg}"/>
+  <Setter Property="Foreground" Value="{DynamicResource TextMain}"/>
+  <Setter Property="BorderBrush" Value="{DynamicResource Stroke}"/>
+  <Setter Property="BorderThickness" Value="1"/>
+  <Setter Property="Template">
+    <Setter.Value>
+      <ControlTemplate TargetType="Button">
+        <Border x:Name="bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+          <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+        </Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bd" Property="Opacity" Value="0.85"/></Trigger>
+          <Trigger Property="IsPressed" Value="True"><Setter TargetName="bd" Property="Opacity" Value="0.7"/></Trigger>
+          <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate>
+    </Setter.Value>
+  </Setter>
+</Style>
+""";
+        const string ComboStyle = """
+<Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TargetType="{x:Type ComboBox}">
+  <Setter Property="Background" Value="{DynamicResource InputBg}"/>
+  <Setter Property="Foreground" Value="{DynamicResource TextMain}"/>
+  <Setter Property="BorderBrush" Value="{DynamicResource Stroke}"/>
+  <Setter Property="BorderThickness" Value="1"/>
+  <Setter Property="Padding" Value="0"/>
+  <Setter Property="Height" Value="30"/>
+  <Setter Property="Template">
+    <Setter.Value>
+      <ControlTemplate TargetType="ComboBox">
+        <Grid>
+          <ToggleButton x:Name="tb" Focusable="False" ClickMode="Press" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+            <ToggleButton.Template>
+              <ControlTemplate TargetType="ToggleButton">
+                <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6">
+                  <Path HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0" Data="M 0 0 L 4 4 L 8 0 Z" Fill="{DynamicResource TextMain}"/>
+                </Border>
+              </ControlTemplate>
+            </ToggleButton.Template>
+          </ToggleButton>
+          <ContentPresenter IsHitTestVisible="False" Margin="10,0,30,0" VerticalAlignment="Center" HorizontalAlignment="Left" Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"/>
+          <Popup IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" Focusable="False" AllowsTransparency="True" MinWidth="{TemplateBinding ActualWidth}">
+            <Border Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource Stroke}" BorderThickness="1" CornerRadius="6" Margin="0,2,0,0">
+              <ScrollViewer MaxHeight="300" Focusable="False">
+                <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Contained"/>
+              </ScrollViewer>
+            </Border>
+          </Popup>
+        </Grid>
+      </ControlTemplate>
+    </Setter.Value>
+  </Setter>
+</Style>
+""";
         var defs = new[]
         {
             Style("TextBox", ("Background", "InputBg"), ("Foreground", "TextMain"), ("BorderBrush", "Stroke")),
-            Style("ComboBox", ("Background", "InputBg"), ("Foreground", "TextMain"), ("BorderBrush", "Stroke")),
+            ComboStyle,
             Style("ComboBoxItem", ("Background", "CardBg"), ("Foreground", "TextMain")),
-            Style("Button", ("Background", "CardBg"), ("Foreground", "TextMain"), ("BorderBrush", "Stroke")),
+            ButtonStyle,
             Style("ListBox", ("Background", "CardBg"), ("Foreground", "TextMain"), ("BorderBrush", "Stroke")),
             Style("ListBoxItem", ("Foreground", "TextMain")),
             Style("CheckBox", ("Foreground", "TextMain")),
             Style("Expander", ("Foreground", "TextMain")),
         };
         var res = Application.Current.Resources;
-        // Default control templates (ComboBox drop-downs, scrollbars, borders) read these system keys.
-        var system = new (object Key, SolidColorBrush Brush)[]
+        PublishSystemKeys();
+        foreach (var xaml in defs)
+        {
+            var style = (Style)XamlReader.Parse(xaml);
+            res[style.TargetType] = style;
+        }
+    }
+
+    /// <summary>Default control templates (ComboBox drop-downs, scrollbars, borders, tabs) read these system keys.</summary>
+    private static void PublishSystemKeys()
+    {
+        var res = Application.Current.Resources;
+        var system = new (object Key, Brush Brush)[]
         {
             (SystemColors.WindowBrushKey, CardBg), (SystemColors.ControlBrushKey, CardBg),
             (SystemColors.MenuBrushKey, CardBg), (SystemColors.WindowTextBrushKey, TextMain),
@@ -110,19 +189,7 @@ internal static class Ui
             (SystemColors.InactiveSelectionHighlightTextBrushKey, TextMain),
         };
         foreach (var (key, brush) in system) res[key] = brush;
-        foreach (var xaml in defs)
-        {
-            var style = (Style)XamlReader.Parse(xaml);
-            res[style.TargetType] = style;
-        }
     }
-
-    private static SolidColorBrush Brush(string key) => key switch
-    {
-        "PageBg" => PageBg, "RailBg" => RailBg, "CardBg" => CardBg, "InputBg" => InputBg,
-        "Stroke" => Stroke, "TextMain" => TextMain, "TextDim" => TextDim, "Accent" => Accent,
-        "AccentSoft" => AccentSoft, "Good" => Good, "Bad" => Bad, _ => Waiting
-    };
 
     /// <summary>Grid from a column spec like "*,Auto,2.2*,120" (and optional row spec).</summary>
     public static Grid MakeGrid(string cols, string? rows = null)
@@ -194,7 +261,7 @@ public sealed class QueueItem : INotifyPropertyChanged
     private double _progress;
     private string _statusText = "Waiting";
 
-    public QueueItem(string fullPath) { FullPath = fullPath; }
+    public QueueItem(string fullPath) { FullPath = fullPath; Ui.Changed += () => Raise(nameof(DotBrush)); }
 
     public string FullPath { get; }
     public string Name => Path.GetFileName(FullPath);
@@ -232,11 +299,12 @@ public sealed class QueueItem : INotifyPropertyChanged
 }
 
 /// <summary>One row in the results list. The display strings are computed here so the row template only binds.</summary>
-public sealed class ResultRow
+public sealed class ResultRow : INotifyPropertyChanged
 {
     public ResultRow(string fullPath, string unit, EncodeOption option)
     {
         FullPath = fullPath; Unit = unit; Option = option;
+        Ui.Changed += () => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ScoreBrush)));
     }
 
     public string FullPath { get; }
@@ -248,6 +316,8 @@ public sealed class ResultRow
     public string Subtitle => $"{Option.Codec}  |  {FileName}";
     public string ScoreText => $"{Option.Score:0.0}/10";
     public Brush ScoreBrush => Option.Score >= 9 ? Ui.Good : Option.Score < 7 ? Ui.Bad : Ui.TextMain;
+
+    public event PropertyChangedEventHandler? PropertyChanged;
     public string SizeText => $"{Option.EstSizeGb:0.00} {Unit}";
     public string NoAudioText => $"{Option.EstNoAudioGb:0.00} {Unit}";
     public string SpeedText => $"{Option.SpeedX:0.00}x  |  {Fmt.Hours(Option.EstEncodeHours)}";

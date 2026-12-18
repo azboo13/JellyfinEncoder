@@ -6,17 +6,18 @@ namespace JellyfinEncoder;
 internal static class Program
 {
     [DllImport("kernel32.dll")]
-    private static extern bool FreeConsole();
+    private static extern bool AttachConsole(int processId);
 
     [STAThread]
     private static int Main(string[] args)
     {
         if (args.Length == 0)
         {
-            if (OperatingSystem.IsWindows()) FreeConsole();      // no console window behind the GUI
             CrashLog.Install();
             return new App().Run();
         }
+        // Built as a Windows app (no console), so attach to the terminal that started us for command-line use.
+        if (OperatingSystem.IsWindows()) AttachConsole(-1);
         return Cli.Run(args);
     }
 

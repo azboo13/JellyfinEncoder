@@ -43,7 +43,7 @@ public sealed class RunnerView : ScrollViewer
     private readonly ListBox _queueList = new() { MinHeight = 120 };
     private readonly ProgressBar _progress = new() { Minimum = 0, Maximum = 100, Height = 14 };
     private readonly TextBlock _progressText = new() { Text = "Ready." };
-    private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, Foreground = TextDim };
+    private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap };
     private readonly TextBox _diagnostics = new() { IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 120, FontFamily = new FontFamily("Consolas") };
     private readonly Dictionary<string, TextBlock> _stats = new();
     private readonly Button _runButton;
@@ -61,7 +61,8 @@ public sealed class RunnerView : ScrollViewer
     public RunnerView()
     {
         VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
-        Background = PageBg;
+        SetResourceReference(BackgroundProperty, "PageBg");
+        _status.SetResourceReference(TextBlock.ForegroundProperty, "TextDim");
 
         _runButton = MakeRunnerButton("Run current", true, () => Guard(RunCurrentAsync));
         _runQueueButton = MakeRunnerButton("Run queue", false, () => Guard(RunQueueAsync));
@@ -116,7 +117,7 @@ public sealed class RunnerView : ScrollViewer
         var b = new Button { Content = text, IsEnabled = enabled, Padding = new Thickness(12, 6, 12, 6), MinWidth = 90, Margin = new Thickness(0, 0, 8, 8) };
         if (accent)
         {
-            b.Background = Accent;
+            b.SetResourceReference(Control.BackgroundProperty, "Accent");
             b.Foreground = Brushes.White;
         }
         b.Click += (_, _) => onClick();
@@ -149,18 +150,26 @@ public sealed class RunnerView : ScrollViewer
         var stack = VStack(8);
         stack.Children.Add(new TextBlock { Text = title, FontSize = 16, FontWeight = FontWeights.SemiBold });
         if (description is not null)
-            stack.Children.Add(new TextBlock { Text = description, Foreground = TextDim, TextWrapping = TextWrapping.Wrap });
+            stack.Children.Add(DimText(description, wrap: true));
         foreach (var child in children)
             stack.Children.Add(child);
-        return new Border
+        var card = new Border
         {
             Padding = new Thickness(14),
             CornerRadius = new CornerRadius(8),
             BorderThickness = new Thickness(1),
-            BorderBrush = Stroke,
-            Background = CardBg,
             Child = stack
         };
+        card.SetResourceReference(Border.BorderBrushProperty, "Stroke");
+        card.SetResourceReference(Border.BackgroundProperty, "CardBg");
+        return card;
+    }
+
+    private static TextBlock DimText(string text, bool wrap = false)
+    {
+        var t = new TextBlock { Text = text, TextWrapping = wrap ? TextWrapping.Wrap : TextWrapping.NoWrap };
+        t.SetResourceReference(TextBlock.ForegroundProperty, "TextDim");
+        return t;
     }
 
     private Grid BuildStatsGrid()
@@ -171,7 +180,7 @@ public sealed class RunnerView : ScrollViewer
         {
             var value = new TextBlock { Text = "-", FontWeight = FontWeights.SemiBold };
             _stats[names[i]] = value;
-            var cell = VStack(2, new TextBlock { Text = names[i], Foreground = TextDim }, value);
+            var cell = VStack(2, DimText(names[i]), value);
             cell.Margin = new Thickness(0, 0, 12, 4);
             Grid.SetRow(cell, i / 3);
             Grid.SetColumn(cell, i % 3);
