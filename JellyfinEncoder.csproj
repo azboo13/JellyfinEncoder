@@ -21,8 +21,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- ffmpeg.exe / ffprobe.exe (downloaded by get-ffmpeg.ps1) are copied next to the program on build and publish. -->
-    <None Update="tools\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <!-- Dev runs (dotnet run / F5) copy ffmpeg.exe / ffprobe.exe from the root tools folder. Publish downloads them into publish\win-x64\tools instead. -->
+    <None Update="tools\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

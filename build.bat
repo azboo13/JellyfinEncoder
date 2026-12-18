@@ -21,10 +21,11 @@ if errorlevel 1 (
 )
 for /f "delims=" %%v in ('dotnet --version') do echo Using .NET SDK %%v
 
-REM ffmpeg.exe and ffprobe.exe are downloaded once into .\tools and copied next to the program.
-if not exist "%~dp0tools\ffmpeg.exe" (
+REM ffmpeg.exe and ffprobe.exe are downloaded once straight into .\publish\win-x64\tools (next to the program).
+set "TOOLS=%~dp0publish\win-x64\tools"
+if not exist "%TOOLS%\ffmpeg.exe" (
     echo ffmpeg was not found in the tools folder, downloading the newest build...
-    powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0get-ffmpeg.ps1"
+    powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0get-ffmpeg.ps1" -OutDir "%TOOLS%"
     if errorlevel 1 goto :fail
 )
 

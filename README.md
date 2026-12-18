@@ -39,7 +39,7 @@ The second nav tab, **Converter**, is the former FFmpeg Command Runner app. It t
 ## ffmpeg and ffprobe (bundled in the build)
 The program needs ffmpeg and ffprobe with libx265, libsvtav1 and (recommended) libvmaf. They are **not** stored in the source zip (about 190 MB), but the build
 gets them for you:
-- **`build.bat`** downloads the newest build once into `tools\` (if `tools\ffmpeg.exe` is missing), then copies `tools\` next to the published `JellyfinEncoder.exe`.
+- **`build.bat`** downloads the newest build straight into `publish\win-x64\tools\` (if it is missing), next to the published `JellyfinEncoder.exe`.
 - **`update-ffmpeg.bat`** (or `get-ffmpeg.ps1`) refreshes them any time. BtbN rebuilds its "latest" release daily and swaps the files, so a given
   file can be missing for a while (you may see "404 Not Found" for one line, which is harmless). The script asks GitHub which files exist right now and
   tries the **newest release line (9.0 at the time of writing)**, then older lines, then the development build, checks each download against BtbN's SHA-256

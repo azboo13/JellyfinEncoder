@@ -14,7 +14,8 @@
 #>
 param(
     [string]$Branch = "",
-    [switch]$Master
+    [switch]$Master,
+    [string]$OutDir = ""     # where ffmpeg.exe and ffprobe.exe go (default: the tools folder next to this script)
 )
 
 $ErrorActionPreference = "Stop"
@@ -25,7 +26,7 @@ $base    = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest"
 $apiUrl  = "https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/tags/latest"
 $headers = @{ "User-Agent" = "JellyfinEncoder" }
 $root    = Split-Path -Parent $MyInvocation.MyCommand.Path
-$tools   = Join-Path $root "tools"
+$tools   = if ($OutDir -ne "") { $OutDir } else { Join-Path $root "tools" }
 $work    = Join-Path ([IO.Path]::GetTempPath()) ("ffmpeg-dl-" + [Guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Force -Path $tools | Out-Null
 New-Item -ItemType Directory -Force -Path $work  | Out-Null
